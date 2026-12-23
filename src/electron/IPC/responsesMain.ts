@@ -23,6 +23,7 @@ import { ChurchAppsChat } from "../contentProviders/churchApps/ChurchAppsChat"
 import { ContentProviderRegistry } from "../contentProviders/ContentProviderRegistry"
 import { deleteBackup, getBackups, restoreFiles } from "../data/backup"
 import { getLocalIPs } from "../data/bonjour"
+import { seedBundledBibles } from "../data/bundledBibles"
 import { checkIfMediaDownloaded, downloadLessonsMedia, downloadMedia } from "../data/downloadMedia"
 import { importShow } from "../data/import"
 import { save } from "../data/save"
@@ -103,6 +104,7 @@ export const mainResponses: MainResponses = {
     [Main.UPDATE_DATA_PATH]: (data) => {
         config.set("dataPath", data.newPath)
         createStores(data.oldPath)
+        seedBundledBibles()
     },
     [Main.LOG_ERROR]: (data) => logError(data),
     [Main.OPEN_LOG]: () => openInSystem(_store.ERROR_LOG?.path || ""),

@@ -1,6 +1,6 @@
 # HANDOFF — FreeShow Fork GBI ROCK Malang (`gbi-rock-tb1`)
 
-Tanggal handoff: 23 Desember 2026.
+Tanggal handoff: 23 Desember 2026 (diperbarui pasca-verifikasi & perbaikan di `vps2` / `vps-dua`).
 
 ## 1. Tujuan Tugas
 
@@ -37,28 +37,44 @@ Membangun dan memvalidasi fork internal **FreeShow v1.6.8** (`VOSFAMILY/FreeShow
   - `resources/app.asar.unpacked`: 21 biner native (`.node`, `.dll`, `.exe`) semuanya terverifikasi `PE32+` Windows x86-64 (`ALL_BINARIES_PE_WINDOWS=OK`, 0 ELF Linux).
 - **Uji Fungsi Terisolasi (`build/electron/data/bundledBibles.js`):**
   - `copied_on_first_run: true`, `preserves_existing_file: true`.
+- **Validasi Ulang & Perbaikan Kode di `vps2` (`vps-dua`, Linux `aarch64`, 23 Des 2026):**
+  - Verifikasi branch/tag cocok: `origin/main` = `9107f605f925970dae4e52cb71cf4c1b4ffb4765`, tag `v1.6.8` = `e0364b8d88a73e7ff74f75314dcd5ff6783f62eb`, commit TB1/FAYH = `7b88be65` (5 file), checkpoint `HANDOFF.md` = `b3fc779e`.
+  - Tree & riwayat git (`git ls-tree -r` dan `git log --all --stat -- "*.fsb" "assets/bibles/*"`) bersih dari `.fsb`, `assets/bibles/`, dan `.xml`.
+  - `npm ci --ignore-scripts`, `npm run test:unit`, `tsc --noEmit -p config/typescript/tsconfig.electron.json`, dan `npm run build:electron:dev` **lulus** (setelah perbaikan: `15 passed | 1 skipped (16)` file tes, `192 passed | 10 skipped (202)` tes).
+  - Uji sintetis Node terhadap `build/electron/data/defaults.js`, `build/electron/data/bundledBibles.js`, dan `json-bible@1.2.0` (data dummy tanpa teks Alkitab asli): default `tb1`/`fayh`/`kjv` sesuai, salin dev & packaged `.fsb`/`.FSB` jalan, file non-`.fsb` diabaikan, file lama tidak ditimpa, folder sumber kosong aman, pemuatan lokal offline jalan, dan `bookSearch` nama kitab Indonesia (`Yohanes 3:16`, `yohanes 3:16`, `Yoh 3:16`, `Kejadian 1:1`, `kej 1:1`, `Mazmur 23:1`, `1 Korintus 13:4`, `1 kor 13:4`, `Wahyu 22:21`) lulus. Catatan: singkatan konsonan non-prefiks seperti `Mzm 23:1` mengembalikan `book: 0` (keterbatasan bawaan `json-bible`).
+  - **Bug ditemukan & diperbaiki (commit lokal `7b55de81`, belum ter-push):** `Main.UPDATE_DATA_PATH` di `src/electron/IPC/responsesMain.ts` belum memanggil `seedBundledBibles()`, sehingga jika pengguna mengganti `Data location` saat setup awal (`Initialize.svelte`) atau di `Settings → Files`, TB1 tidak tersedia di `<newPath>/Bibles/` sampai aplikasi di-restart. Diperbaiki dengan memanggil `seedBundledBibles()` setelah `createStores(data.oldPath)` + ditambah unit test `src/electron/data/bundledBibles.test.ts` (4 tes lulus, Prettier lulus).
+- **Catatan Klaim yang TIDAK Bisa Diverifikasi dari `vps2`:**
+  - `assets/bibles/Alkitab Terjemahan Baru (TB1).fsb`, `dist/FreeShow-1.6.8-x64.exe`, `wine`, `7z`, `rclone`/`gdrive`, dan biner native `win32-x64` tidak ada di `vps2` (`aarch64`). Jadi isi `.exe`, hash installer/TB1, dan unggahan Google Drive privat belum dapat diverifikasi ulang dari host ini.
+- **Kendala Push GitHub di `vps2`:**
+  - Push ke `origin/gbi-rock-tb1` tertahan karena `vps2` tidak punya kredensial GitHub HTTPS, tidak ada `gh` CLI, dan tidak ada SSH client key (`fatal: could not read Username for 'https://github.com': terminal prompts disabled`). Commit `7b55de81` dan pembaruan `HANDOFF.md` saat ini hanya tersimpan lokal di `/home/ubuntu/.gemini/antigravity-cli/scratch/FreeShow`.
 - **Distribusi Privat:**
   - `FreeShow-1.6.8-x64.exe` sudah diunggah ke folder privat `FreeShow` di Google Drive pemilik (`Shared: false`, hanya owner). Tautan langsung sengaja tidak ditulis di repo publik ini.
 
 ## 3. Yang SEDANG Dikerjakan & Keadaan Persis Saat Ini
 
-- Tahap 1 (fork, patch kode, build installer Windows internal, verifikasi isi `.exe`, unggah privat ke Drive) **sudah selesai**.
-- Working tree bersih dari perubahan kode (selain file `HANDOFF.md` ini); `assets/` tetap ter-gitignore.
-- Tahap 2 (uji runtime di mesin Windows nyata) **belum dijalankan** karena lingkungan build adalah VM Linux headless tanpa PC Windows nyata.
+- Tahap 1 (fork, patch kode awal `7b88be65`, build installer Windows internal dari `7b88be65`, verifikasi isi `.exe`, unggah privat ke Drive) tercatat selesai di handoff sebelumnya; **belum bisa diverifikasi ulang dari `vps2`**.
+- **Pembaruan lokal di `vps2` (belum ter-push):** commit `7b55de81` memperbaiki bug `UPDATE_DATA_PATH` + menambah unit test `src/electron/data/bundledBibles.test.ts`. Installer `FreeShow-1.6.8-x64.exe` yang sudah di Drive (dari `7b88be65`) **belum memuat perbaikan `7b55de81`**.
+- Working tree bersih dari file `.fsb`/`.xml` Alkitab; `assets/` tidak ada di `vps2`.
+- Tahap 2 (uji GUI/runtime penuh di mesin Windows nyata & uji Electron headless) **belum dijalankan** (`vps2` adalah Linux `aarch64` tanpa `Xvfb`, tanpa biner Electron `linux-arm64`, tanpa `TB1.fsb`, dan tanpa PC Windows nyata).
 - Tahap 3 (BIMK dan NKJV) **menunggu** file XML sumber dari pemilik lewat jalur privat.
 
 ## 4. Langkah Berikutnya (Berurutan)
 
-1. Pemilik mengunduh `FreeShow-1.6.8-x64.exe` dari folder privat `FreeShow` di Google Drive ke **PC Windows uji** (bukan PC ibadah utama). *(Installer unsigned, jadi Windows SmartScreen wajar muncul: pilih More info → Run anyway.)*
-2. Jalankan dan laporkan checklist uji Tahap 2 (lulus/gagal per butir):
+1. Sediakan kredensial push GitHub (atau pindahkan commit `7b55de81` dan pembaruan `HANDOFF.md` ke mesin build yang sudah terautentikasi), lalu push `gbi-rock-tb1` (setelah memastikan `git status` bersih dari `.fsb`/`.xml`).
+2. Di mesin build x64 yang memiliki `assets/bibles/Alkitab Terjemahan Baru (TB1).fsb` (minta ke pemilik lewat jalur privat bila tidak tersedia), `wine`, `rclone`/`gdrive`, dan biner native `win32-x64`:
+   - Build ulang installer Windows internal `FreeShow-1.6.8-x64.exe` agar memuat perbaikan `7b55de81`.
+   - Verifikasi ulang `resources/bibles/Alkitab Terjemahan Baru (TB1).fsb`, `app.asar` (0 `.fsb`), dan biner `PE32+` Windows x86-64.
+   - Unggah ulang ke folder privat `FreeShow` di Google Drive pemilik (`Shared: false`).
+3. Pemilik mengunduh `FreeShow-1.6.8-x64.exe` dari folder privat `FreeShow` di Google Drive ke **PC Windows uji** (bukan PC ibadah utama). *(Installer unsigned, jadi Windows SmartScreen wajar muncul: pilih More info → Run anyway.)*
+4. Jalankan dan laporkan checklist uji Tahap 2 (lulus/gagal per butir):
    - [ ] Install & jalankan aplikasi; TB1, FAYH, dan KJV muncul di drawer Scriptures tanpa import manual.
    - [ ] Cari ayat TB1 dengan nama Indonesia (mis. "Yohanes 3:16", "Kejadian 1:1") dan tampilkan ke output.
    - [ ] Matikan internet: TB1 tetap jalan offline penuh.
    - [ ] Video background loop + audio berjalan lancar.
    - [ ] Restart aplikasi di tengah lagu tanpa internet: playlist dan TB1 tetap utuh.
    - [ ] Import playlist ProPresenter satu Minggu sungguhan; catat hal yang tidak terbawa (styling/media/macro).
-3. Jika ada bug dari uji nyata, perbaiki di branch `gbi-rock-tb1` (kode saja) dan build ulang installer internal.
-4. Jika pemilik mengirim XML **BIMK** dan/atau **NKJV** lewat jalur privat:
+5. Jika ada bug dari uji nyata, perbaiki di branch `gbi-rock-tb1` (kode saja) dan build ulang installer internal.
+6. Jika pemilik mengirim XML **BIMK** dan/atau **NKJV** lewat jalur privat:
    - Periksa kelengkapan (66 kitab, pasal, ayat, tidak ada nomor bolong/kosong).
    - Rapikan nama kitab (BIMK: Bahasa Indonesia; NKJV: Bahasa Inggris).
    - Konversi ke `.fsb` dengan id `bimk`/`nkjv` dan simpan hanya di `assets/bibles/` (ter-gitignore).
