@@ -1,6 +1,6 @@
 # HANDOFF — FreeShow Fork GBI ROCK Malang (`gbi-rock-tb1`)
 
-Tanggal handoff: 23 Desember 2026 (diperbarui pasca-verifikasi & perbaikan di `vps2` / `vps-dua`).
+Tanggal handoff: 23 Desember 2026 (diperbarui pasca-rebuild installer dari `5df1e2b6` di `vps2` / `vps-dua`).
 
 ## 1. Tujuan Tugas
 
@@ -27,14 +27,20 @@ Membangun dan memvalidasi fork internal **FreeShow v1.6.8** (`VOSFAMILY/FreeShow
 - **Validasi Sumber TB1 Lokal (di mesin build, ter-gitignore):**
   - `assets/bibles/Alkitab Terjemahan Baru (TB1).fsb` — `5.571.491` bytes, `id='tb1'`, 66 kitab (Kejadian–Wahyu), 1.189 pasal, 31.102 ayat, SHA-256 `822577055cc9b20232aa520229540ccfe5d054885b66cafc5e803fa5b0f8d82b`.
   - Terkonfirmasi ter-ignore oleh `.gitignore:27`.
-- **Build Produksi & Installer Windows NSIS:**
-  - `npm run build` lulus (exit code 0: frontend Vite, 4 server, Electron TypeScript).
-  - Cross-build NSIS x64 dengan `electron-builder --win --x64 --config config/building/electron-builder.local.yaml --publish never -c.npmRebuild=false` (unsigned) lulus (exit code 0).
-  - Output: `dist/FreeShow-1.6.8-x64.exe` — `129.744.410` bytes (`123,7 MB`), SHA-256 `e0a011b6316c4dafadfca688a14f8e5310b3a950b6b9c57aa5901d71094416cf`.
-- **Verifikasi Isi Installer `.exe` (diekstrak ulang dari `$PLUGINSDIR/app-64.7z`):**
-  - `resources/bibles/Alkitab Terjemahan Baru (TB1).fsb` ada dan identik byte-per-byte (`BYTE_IDENTICAL=OK`, SHA-256 sama).
-  - `resources/app.asar`: `0` file `.fsb`, berisi `bundledBibles.js`, `defaults.js` (TB1 + FAYH + KJV), dan `store.js` (memanggil `seedBundledBibles()`).
-  - `resources/app.asar.unpacked`: 21 biner native (`.node`, `.dll`, `.exe`) semuanya terverifikasi `PE32+` Windows x86-64 (`ALL_BINARIES_PE_WINDOWS=OK`, 0 ELF Linux).
+- **Build Produksi & Installer Windows NSIS (Rebuild Terbaru dari `5df1e2b6`, 23 Des 2026):**
+  - Branch `gbi-rock-tb1` disinkronkan ke `origin/gbi-rock-tb1` (`5df1e2b6`) — memuat perbaikan `UPDATE_DATA_PATH` (`seedBundledBibles()`) + unit test `src/electron/data/bundledBibles.test.ts`.
+  - Sumber TB1 lokal ditempatkan di `assets/bibles/Alkitab Terjemahan Baru (TB1).fsb` (`5.571.491` bytes, SHA-256 `822577055cc9b20232aa520229540ccfe5d054885b66cafc5e803fa5b0f8d82b`), terkonfirmasi ter-ignore oleh `.gitignore:27`.
+  - `npm run build` lulus (exit code 0: frontend Vite, 4 server, Electron TypeScript, Terser postbuild).
+  - Build Windows NSIS x64 dengan `electron-builder --win --x64 --prepackaged dist/win-unpacked --config config/building/electron-builder.local.yaml --publish never -c.npmRebuild=false` (unsigned) lulus (exit code 0). Catatan teknis `arm64`: `dist/win-unpacked` dibangun native di `arm64` dengan 21 biner Windows resmi `ChurchApps/FreeShow v1.6.8`; `makensis` (`nsis-3.0.4.1`) dijalankan via Docker `linux/amd64`; ekstraksi `__uninstaller.exe` memakai `UninstallerReader.exec` bawaan `electron-builder` (pure Node.js) karena `wine-11.0` di bawah `qemu-i386` gagal `anon_mmap_fixed`.
+  - Output baru: `dist/FreeShow-1.6.8-x64.exe` — `129.754.155` bytes (`123,7 MB`), SHA-256 `ac38e151b8920e05fac11d3846cb61ea4d2bd37947433787fcd7f44213597424`.
+- **Verifikasi Isi Installer `.exe` Baru (diekstrak ulang dari `$PLUGINSDIR/app-64.7z`):**
+  - `resources/bibles/Alkitab Terjemahan Baru (TB1).fsb` ada dan identik byte-per-byte (`BYTE_IDENTICAL=OK`, `5.571.491` bytes, SHA-256 `822577055cc9b20232aa520229540ccfe5d054885b66cafc5e803fa5b0f8d82b`, `id='tb1'`, 66 kitab, 1.189 pasal, 31.102 ayat).
+  - `resources/app.asar`: `ASAR_FSB_COUNT=0`, berisi `bundledBibles.js`, `defaults.js` (TB1 + FAYH `YOUVERSION-2727` + KJV `de4e12af7f28f599-02`), `store.js` (memanggil `seedBundledBibles()`), dan `responsesMain.js` (`HAS_UPDATE_DATA_PATH_SEED=true`).
+  - `resources/app.asar.unpacked`: 21 biner native (`PE_COUNT=21`, `ELF_COUNT=0`, `OTHER_COUNT=0`; 19 `PE32+` Windows x86-64 + 2 `PE32` Mono/.Net helper `aero-peek-helper.exe` dan `hid-input-helper.exe` yang cocok dengan rilis resmi v1.6.8).
+- **Uji TB1 Asli Offline (`json-bible@1.2.0`):**
+  - Pencarian ayat nama Indonesia lulus semua 9 kueri: `Yohanes 3:16`, `yohanes 3:16`, `Yoh 3:16`, `Kejadian 1:1`, `kej 1:1`, `Mazmur 23:1`, `Mzm 23:1`, `1 Korintus 13:4`, `Wahyu 22:21` (semua mengembalikan `hasText: true`; teks ayat tidak dicetak/disimpan di repo).
+- **Riwayat Installer Lama (dari `7b88be65`, sudah digantikan oleh build `5df1e2b6`):**
+  - Installer lama: `129.744.410` bytes, SHA-256 `e0a011b6316c4dafadfca688a14f8e5310b3a950b6b9c57aa5901d71094416cf` (belum memuat perbaikan `UPDATE_DATA_PATH`).
 - **Uji Fungsi Terisolasi (`build/electron/data/bundledBibles.js`):**
   - `copied_on_first_run: true`, `preserves_existing_file: true`.
 - **Validasi Ulang & Perbaikan Kode di `vps2` (`vps-dua`, Linux `aarch64`, 23 Des 2026):**
@@ -43,28 +49,26 @@ Membangun dan memvalidasi fork internal **FreeShow v1.6.8** (`VOSFAMILY/FreeShow
   - `npm ci --ignore-scripts`, `npm run test:unit`, `tsc --noEmit -p config/typescript/tsconfig.electron.json`, dan `npm run build:electron:dev` **lulus** (setelah perbaikan: `15 passed | 1 skipped (16)` file tes, `192 passed | 10 skipped (202)` tes).
   - Uji sintetis Node terhadap `build/electron/data/defaults.js`, `build/electron/data/bundledBibles.js`, dan `json-bible@1.2.0` (data dummy tanpa teks Alkitab asli): default `tb1`/`fayh`/`kjv` sesuai, salin dev & packaged `.fsb`/`.FSB` jalan, file non-`.fsb` diabaikan, file lama tidak ditimpa, folder sumber kosong aman, pemuatan lokal offline jalan, dan `bookSearch` nama kitab Indonesia (`Yohanes 3:16`, `yohanes 3:16`, `Yoh 3:16`, `Kejadian 1:1`, `kej 1:1`, `Mazmur 23:1`, `1 Korintus 13:4`, `1 kor 13:4`, `Wahyu 22:21`) lulus. Catatan: singkatan konsonan non-prefiks seperti `Mzm 23:1` mengembalikan `book: 0` (keterbatasan bawaan `json-bible`).
   - **Bug ditemukan & diperbaiki (commit lokal `7b55de81`, belum ter-push):** `Main.UPDATE_DATA_PATH` di `src/electron/IPC/responsesMain.ts` belum memanggil `seedBundledBibles()`, sehingga jika pengguna mengganti `Data location` saat setup awal (`Initialize.svelte`) atau di `Settings → Files`, TB1 tidak tersedia di `<newPath>/Bibles/` sampai aplikasi di-restart. Diperbaiki dengan memanggil `seedBundledBibles()` setelah `createStores(data.oldPath)` + ditambah unit test `src/electron/data/bundledBibles.test.ts` (4 tes lulus, Prettier lulus).
-- **Catatan Klaim yang TIDAK Bisa Diverifikasi dari `vps2`:**
-  - `assets/bibles/Alkitab Terjemahan Baru (TB1).fsb`, `dist/FreeShow-1.6.8-x64.exe`, `wine`, `7z`, `rclone`/`gdrive`, dan biner native `win32-x64` tidak ada di `vps2` (`aarch64`). Jadi isi `.exe`, hash installer/TB1, dan unggahan Google Drive privat belum dapat diverifikasi ulang dari host ini.
-- **Kendala Push GitHub di `vps2`:**
-  - Push ke `origin/gbi-rock-tb1` tertahan karena `vps2` tidak punya kredensial GitHub HTTPS, tidak ada `gh` CLI, dan tidak ada SSH client key (`fatal: could not read Username for 'https://github.com': terminal prompts disabled`). Commit `7b55de81` dan pembaruan `HANDOFF.md` saat ini hanya tersimpan lokal di `/home/ubuntu/.gemini/antigravity-cli/scratch/FreeShow`.
+- **Catatan Klaim yang Belum Bisa Diverifikasi dari `vps2`:**
+  - Status/isi installer lama di Google Drive privat tidak dapat diperiksa langsung dari `vps2` karena tidak ada `rclone`/`gdrive`/kredensial Google Drive di host ini.
+- **Kendala di `vps2` saat handoff ini:**
+  - **Unggah Google Drive:** `rclone`/`gdrive`/kredensial Google Drive tidak tersedia di `vps2`, sehingga installer baru `dist/FreeShow-1.6.8-x64.exe` (`ac38e151...`) **belum diunggah** ke folder privat `FreeShow` di Drive pemilik.
+  - **Push GitHub:** `vps2` tidak punya kredensial GitHub HTTPS, tidak ada `gh` CLI, dan tidak ada SSH client key (`fatal: could not read Username for 'https://github.com': terminal prompts disabled`). Pembaruan `HANDOFF.md` pasca-rebuild ini masih lokal.
 - **Distribusi Privat:**
-  - `FreeShow-1.6.8-x64.exe` sudah diunggah ke folder privat `FreeShow` di Google Drive pemilik (`Shared: false`, hanya owner). Tautan langsung sengaja tidak ditulis di repo publik ini.
+  - Installer lama (dari `7b88be65`) tercatat di folder privat `FreeShow` di Google Drive pemilik (`Shared: false`, hanya owner). Installer baru (dari `5df1e2b6`) menunggu diunggah untuk menggantikan yang lama. Tautan langsung sengaja tidak ditulis di repo publik ini.
 
 ## 3. Yang SEDANG Dikerjakan & Keadaan Persis Saat Ini
 
-- Tahap 1 (fork, patch kode awal `7b88be65`, build installer Windows internal dari `7b88be65`, verifikasi isi `.exe`, unggah privat ke Drive) tercatat selesai di handoff sebelumnya; **belum bisa diverifikasi ulang dari `vps2`**.
-- **Pembaruan lokal di `vps2` (belum ter-push):** commit `7b55de81` memperbaiki bug `UPDATE_DATA_PATH` + menambah unit test `src/electron/data/bundledBibles.test.ts`. Installer `FreeShow-1.6.8-x64.exe` yang sudah di Drive (dari `7b88be65`) **belum memuat perbaikan `7b55de81`**.
-- Working tree bersih dari file `.fsb`/`.xml` Alkitab; `assets/` tidak ada di `vps2`.
-- Tahap 2 (uji GUI/runtime penuh di mesin Windows nyata & uji Electron headless) **belum dijalankan** (`vps2` adalah Linux `aarch64` tanpa `Xvfb`, tanpa biner Electron `linux-arm64`, tanpa `TB1.fsb`, dan tanpa PC Windows nyata).
+- **Rebuild installer Windows x64 dari `5df1e2b6` sudah selesai dan terverifikasi penuh** di `/home/ubuntu/.gemini/antigravity-cli/scratch/FreeShow/dist/FreeShow-1.6.8-x64.exe`.
+- Working tree bersih dari file `.fsb`/`.xml` Alkitab (`assets/bibles/Alkitab Terjemahan Baru (TB1).fsb` ter-gitignore).
+- **Menunggu tindak lanjut pemilik/mesin terautentikasi:** unggah installer baru menggantikan yang lama di folder privat Drive, dan push pembaruan `HANDOFF.md`.
+- Tahap 2 (uji GUI/runtime penuh di mesin Windows nyata) **masih menunggu pemilik** — belum dijalankan di PC Windows.
 - Tahap 3 (BIMK dan NKJV) **menunggu** file XML sumber dari pemilik lewat jalur privat.
 
 ## 4. Langkah Berikutnya (Berurutan)
 
-1. Sediakan kredensial push GitHub (atau pindahkan commit `7b55de81` dan pembaruan `HANDOFF.md` ke mesin build yang sudah terautentikasi), lalu push `gbi-rock-tb1` (setelah memastikan `git status` bersih dari `.fsb`/`.xml`).
-2. Di mesin build x64 yang memiliki `assets/bibles/Alkitab Terjemahan Baru (TB1).fsb` (minta ke pemilik lewat jalur privat bila tidak tersedia), `wine`, `rclone`/`gdrive`, dan biner native `win32-x64`:
-   - Build ulang installer Windows internal `FreeShow-1.6.8-x64.exe` agar memuat perbaikan `7b55de81`.
-   - Verifikasi ulang `resources/bibles/Alkitab Terjemahan Baru (TB1).fsb`, `app.asar` (0 `.fsb`), dan biner `PE32+` Windows x86-64.
-   - Unggah ulang ke folder privat `FreeShow` di Google Drive pemilik (`Shared: false`).
+1. Ambil installer baru `/home/ubuntu/.gemini/antigravity-cli/scratch/FreeShow/dist/FreeShow-1.6.8-x64.exe` (`129.754.155` bytes, SHA-256 `ac38e151b8920e05fac11d3846cb61ea4d2bd37947433787fcd7f44213597424`) dan unggah menggantikan file lama di folder privat `FreeShow` di Google Drive pemilik (`Shared: false`).
+2. Push pembaruan `HANDOFF.md` ke `origin/gbi-rock-tb1` dari mesin/sesi yang memiliki kredensial GitHub (setelah memastikan `git status` bersih dari `.fsb`/`.xml`).
 3. Pemilik mengunduh `FreeShow-1.6.8-x64.exe` dari folder privat `FreeShow` di Google Drive ke **PC Windows uji** (bukan PC ibadah utama). *(Installer unsigned, jadi Windows SmartScreen wajar muncul: pilih More info → Run anyway.)*
 4. Jalankan dan laporkan checklist uji Tahap 2 (lulus/gagal per butir):
    - [ ] Install & jalankan aplikasi; TB1, FAYH, dan KJV muncul di drawer Scriptures tanpa import manual.
