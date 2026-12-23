@@ -23,3 +23,5 @@ test-results/
 *.ipr
 *.iws
 .serena
+# Alkitab terbundel untuk pemakaian internal gereja — jangan ikut ter-push
+assets/bibles/*.fsb

@@ -18,6 +18,7 @@ import { sendMain, sendToMain } from "../IPC/main"
 import { dataFolderNames, deleteFile, doesPathExist, getDataFolderPath, getDataFolderRoot, getDefaultDataFolderRoot, getMediaFolderPath, isWritable, moveFileAsync, readFile, readFolder, specialCaseFixer } from "../utils/files"
 import { clone, wait } from "../utils/helpers"
 import "./contentProviders"
+import { seedBundledBibles } from "./bundledBibles"
 import { defaultConfig, defaultSettings, defaultSyncedSettings } from "./defaults"
 
 // NOTE: defaults will always replace the keys with any in the default when they are removed
@@ -61,6 +62,7 @@ export async function setupStores() {
 
     checkStores(getDataFolderPath("userData"))
 
+    seedBundledBibles()
     specialCaseFixer()
 }
 

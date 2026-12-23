@@ -118,6 +118,17 @@ export const defaultSyncedSettings: { [key in SaveListSyncedSettings]: any } = {
     audioStreams: {},
     audioPlaylists: {},
     scriptures: {
+        tb1: {
+            name: "Alkitab Terjemahan Baru (TB1)",
+            id: "tb1",
+            copyright: "Copyright Lembaga Alkitab Indonesia. Bundled for internal church use only; do not redistribute."
+        },
+        fayh: {
+            name: "Firman Allah Yang Hidup",
+            api: true,
+            id: "YOUVERSION-2727",
+            copyright: "Copyright Biblica / Kalam Hidup, via YouVersion"
+        },
         kjv: {
             name: "King James (Authorised) Version",
             api: true,

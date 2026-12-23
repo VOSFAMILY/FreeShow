@@ -22,6 +22,10 @@ files:
     - "!**/node_modules/@sentry/*/build/esm/**"
 
 extraResources:
+    - from: assets/bibles/
+      to: bibles
+      filter:
+          - "*.fsb"
     - from: node_modules/slideshow/
       to: slideshow
       filter:
